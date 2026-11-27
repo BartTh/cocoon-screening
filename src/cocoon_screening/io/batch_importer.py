@@ -70,11 +70,14 @@ def next_image_id(existing_ids):
 def check_batch_registered(root, batch_id):
     """Where a batch came from must be known before its scans are imported (TIS, 2026-11-27):
     datasets with a batch register (batches.csv next to image_registry.csv) refuse unregistered
-    batches. Datasets without a register (a labeller's own copy) are not affected."""
-    register = Path(root) / "batches.csv"
-    if not register.exists():
+    batches. The register is looked up in the dataset folder and its parents (a CT scan's own X-ray
+    tray sits in interim/annotation_input/<source>/ct/<scan>/xray/, the register in interim/).
+    Datasets without a register anywhere above them (a labeller's own copy) are not affected."""
+    register = next((d / "batches.csv" for d in [Path(root).resolve(), *Path(root).resolve().parents]
+                     if (d / "batches.csv").exists()), None)
+    if register is None:
         return
-    with open(register, newline="") as f:
+    with open(register, newline="", encoding="utf-8-sig") as f:
         known = {r["batch_id"] for r in csv.DictReader(f)}
     if batch_id not in known:
         raise ValueError(f"Batch {batch_id!r} has no origin registered yet. Where did these scans come from? "
