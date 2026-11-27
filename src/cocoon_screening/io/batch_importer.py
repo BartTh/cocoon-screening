@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -65,6 +67,20 @@ def next_image_id(existing_ids):
     return max(numbers, default=0) + 1
 
 
+def check_batch_registered(root, batch_id):
+    """Where a batch came from must be known before its scans are imported (TIS, 2026-11-27):
+    datasets with a batch register (batches.csv next to image_registry.csv) refuse unregistered
+    batches. Datasets without a register (a labeller's own copy) are not affected."""
+    register = Path(root) / "batches.csv"
+    if not register.exists():
+        return
+    with open(register, newline="") as f:
+        known = {r["batch_id"] for r in csv.DictReader(f)}
+    if batch_id not in known:
+        raise ValueError(f"Batch {batch_id!r} has no origin registered yet. Where did these scans come from? "
+                         f"Register it first (04_data: python scripts/batches.py add), then import again.")
+
+
 def import_batch(batch_directory, output_directory, image_registry_path,
                  batch_id, output_format="jpg"):
     batch_directory = Path(batch_directory).resolve()
@@ -79,6 +95,7 @@ def import_batch(batch_directory, output_directory, image_registry_path,
     batch_id = batch_id.strip()
     if not batch_id:
         raise ValueError("Batch ID cannot be empty.")
+    check_batch_registered(root, batch_id)
     dicom_files = sorted(path for path in batch_directory.iterdir()
                          if path.is_file() and path.suffix.lower() in {"", ".dcm"})
     output_directory.mkdir(parents=True, exist_ok=True)
