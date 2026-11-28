@@ -40,6 +40,16 @@ Install the project dependencies:
 pip install -r requirements.txt
 ```
 
+## Build macOS app
+
+From the repo root, with the project's Python environment (PySide6, onnxruntime, PyInstaller):
+
+```
+pyinstaller CocoonAnnotationTool.spec        # -> dist/Cocoon Annotation Tool.app
+```
+
+Built apps are not kept (2026-11-28): rebuild from a tagged commit when needed (`git checkout vX.Y.Z`).
+
 ## Build Windows Executable
 
 The GUI can be packaged as a single Windows executable with PyInstaller:
