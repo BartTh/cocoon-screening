@@ -17,6 +17,7 @@ from src.cocoon_screening.io.atomic import commit_files, recover_commit, csv_byt
 from src.cocoon_screening.io.data import SUPPORTED_IMAGE_EXTENSIONS
 
 IMAGE_ID_PATTERN = re.compile(r"^XR_(\d{6,})$")
+ID_PREFIX_RE = re.compile(r"[A-Z]{2,4}")   # e.g. XR (UZH, legacy), BP; CTX is reserved for CT trays
 REGISTRY_COLUMNS = ["batch_id", "image_id", "initial_dicom_name", "sop_instance_uid", "source_sha256"]
 logger = logging.getLogger(__name__)
 
@@ -61,9 +62,11 @@ def adjust_dicom_exposure(pixels):
     return (pixels / maximum * 255).astype(np.uint8)
 
 
-def next_image_id(existing_ids):
+def next_image_id(existing_ids, prefix="XR"):
+    """Next number for `prefix`: each source numbers its own trays (XR_ = UZH, BP_ = Backyard Pollinator, ...)."""
+    pattern = re.compile(rf"^{re.escape(prefix)}_(\d{{6,}})$")
     numbers = [int(m.group(1)) for value in existing_ids
-               if (m := IMAGE_ID_PATTERN.fullmatch(value))]
+               if (m := pattern.fullmatch(value))]
     return max(numbers, default=0) + 1
 
 
@@ -89,7 +92,7 @@ def check_batch_registered(root, batch_id):
 
 
 def import_batch(batch_directory, output_directory, image_registry_path,
-                 batch_id, output_format="jpg"):
+                 batch_id, output_format="jpg", id_prefix="XR"):
     batch_directory = Path(batch_directory).resolve()
     output_directory = Path(output_directory).resolve()
     image_registry_path = Path(image_registry_path).resolve()
@@ -117,7 +120,9 @@ def import_batch(batch_directory, output_directory, image_registry_path,
     # Reserve IDs from actual files too, including exports absent from a registry.
     files = {p.stem: p for p in output_directory.iterdir() if p.is_file()}
     used_ids = set(table["image_id"]) | set(files)
-    next_id = next_image_id(used_ids)
+    if not ID_PREFIX_RE.fullmatch(id_prefix) or id_prefix == "CTX":
+        raise ValueError(f"tray id prefix {id_prefix!r}: 2-4 capital letters, not CTX")
+    next_id = next_image_id(used_ids, id_prefix)
     known_uids = set(table["sop_instance_uid"]) - {""}
     known_hashes = set(table["source_sha256"]) - {""}
     imported = skipped = failed = 0
@@ -162,10 +167,10 @@ def import_batch(batch_directory, output_directory, image_registry_path,
                 skipped += 1
                 continue
 
-            new_id = f"XR_{next_id:06d}"
+            new_id = f"{id_prefix}_{next_id:06d}"
             while new_id in used_ids or any(output_directory.glob(new_id + ".*")):
                 next_id += 1
-                new_id = f"XR_{next_id:06d}"
+                new_id = f"{id_prefix}_{next_id:06d}"
             output_file = output_directory / f"{new_id}.{output_format}"
             encoded = image_bytes(pixels, output_file)
             updated = pd.concat([table, pd.DataFrame([{
