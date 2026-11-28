@@ -67,14 +67,18 @@ def next_image_id(existing_ids):
     return max(numbers, default=0) + 1
 
 
+def _find_register(root):
+    return next((d / "batches.csv" for d in [Path(root).resolve(), *Path(root).resolve().parents]
+                 if (d / "batches.csv").exists()), None)
+
+
 def check_batch_registered(root, batch_id):
     """Where a batch came from must be known before its scans are imported (TIS, 2026-11-27):
     datasets with a batch register (batches.csv next to image_registry.csv) refuse unregistered
     batches. The register is looked up in the dataset folder and its parents (a CT scan's own X-ray
     tray sits in interim/annotation_input/<source>/ct/<scan>/xray/, the register in interim/).
     Datasets without a register anywhere above them (a labeller's own copy) are not affected."""
-    register = next((d / "batches.csv" for d in [Path(root).resolve(), *Path(root).resolve().parents]
-                     if (d / "batches.csv").exists()), None)
+    register = _find_register(root)
     if register is None:
         return
     with open(register, newline="", encoding="utf-8-sig") as f:
@@ -99,6 +103,11 @@ def import_batch(batch_directory, output_directory, image_registry_path,
     if not batch_id:
         raise ValueError("Batch ID cannot be empty.")
     check_batch_registered(root, batch_id)
+    if _find_register(root) is not None and batch_directory.name.upper() != batch_id.upper():
+        # with a batch register, the folder IS the batch (annotation_input/<source>/<batch>/): a typo in the
+        # dialog must not file a new source's scans under another batch (review round 3)
+        raise ValueError(f"Batch ID {batch_id!r} does not match the folder {batch_directory.name!r}: "
+                         f"use the folder's name as the batch ID.")
     dicom_files = sorted(path for path in batch_directory.iterdir()
                          if path.is_file() and path.suffix.lower() in {"", ".dcm"})
     output_directory.mkdir(parents=True, exist_ok=True)
