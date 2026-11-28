@@ -120,6 +120,9 @@ def import_batch(batch_directory, output_directory, image_registry_path,
     # Reserve IDs from actual files too, including exports absent from a registry.
     files = {p.stem: p for p in output_directory.iterdir() if p.is_file()}
     used_ids = set(table["image_id"]) | set(files)
+    renames = root / "tray_renames.csv"          # retired ids (renamed trays) are never handed out again
+    if renames.exists():
+        used_ids |= set(pd.read_csv(renames, dtype=str)["old"].dropna())
     if not ID_PREFIX_RE.fullmatch(id_prefix) or id_prefix == "CTX":
         raise ValueError(f"tray id prefix {id_prefix!r}: 2-4 capital letters, not CTX")
     next_id = next_image_id(used_ids, id_prefix)
