@@ -82,6 +82,10 @@ There are two modes in the application: Annotation and Review Mode. The former i
    - **Output directory**: processed image folder, for example `C:/data/images`
    - **Batch ID**: batch name, for example `C:/batch_0001`
 
+   Imported trays are numbered `XR_000001`, … by default. The project's intake passes a prefix per
+   source (`import_batch(..., id_prefix="BP")` → `BP_000001`); ids listed in `tray_renames.csv` next to
+   the registry are never handed out again.
+
    The same import can be run from the command line:
 
    ```powershell
@@ -92,7 +96,9 @@ There are two modes in the application: Annotation and Review Mode. The former i
 
 3. The first detected cocoon is displayed and class is automatically set to `Prepupae` per default. If an existing classification is restored, the corresponding label will be displayed instead.
 
-4. Choose another label with the checkbox panel or keyboard number.
+4. Choose another label with the checkbox panel or keyboard number. The digit keys cover classes
+   0-9; class 10 (Pupa, added 2026-11-30) is chosen by clicking. Labelling for the project now happens
+   in the web app (`00_core/labelling-web`); this tool remains for import, segmentation and review.
    
    If a cocoon is marked as `Other (Unsure)`, a scaled crop and metadata row are saved to:
 
