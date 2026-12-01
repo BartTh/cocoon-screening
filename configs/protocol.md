@@ -2,7 +2,7 @@
 
 1. not a cocoon → **7 Exclude**
 2. parasitoid larvae or several small pupae → **1 Parasites** (even if damaged)
-3. a pupa (head, thorax, abdomen visible) → **10 Pupa** (click; no digit key)
+3. a pupa (head, thorax, abdomen visible), no chalkbrood → **10 Pupa** (click; no digit key)
 4. wall broken / torn / crushed:
    prepupa intact → **9**, otherwise → **3**
 5. chalkbrood → **4**

@@ -13,7 +13,10 @@ cocoon-screening/
   models/
     bee_cocoon_stardist/          # Custom StarDist model: model.onnx (used by the app), Keras weights (for re-export)
   data/
-    raw/                          # Raw X-ray batch for testing
+    raw/                          # (not in the repo) put a raw X-ray batch here for testing
+  tools/
+    export_stardist_onnx.py       # Keras -> ONNX re-export of the StarDist model
+  tests/                          # pytest
   scripts/
     import_batch.py               # Command-line batch import helper
   src/cocoon_screening/
@@ -80,7 +83,7 @@ There are two modes in the application: Annotation and Review Mode. The former i
    To import, the following values are needed:
    - **Source directory**: raw batch folder, for example `C:/data/raw/batch_0001`
    - **Output directory**: processed image folder, for example `C:/data/images`
-   - **Batch ID**: batch name, for example `C:/batch_0001`
+   - **Batch ID**: batch name, for example `batch_0001`
 
    Imported trays are numbered `XR_000001`, … by default. The project's intake passes a prefix per
    source (`import_batch(..., id_prefix="BP")` → `BP_000001`); ids listed in `tray_renames.csv` next to
@@ -163,7 +166,7 @@ Left              Previous cocoon
 Right             Next cocoon
 Ctrl + Left       Previous image
 Ctrl + Right      Next image
-0-7               Select class label by index
+0-9               Select class label by index (10 Pupa: click)
 ```
 
 ## Outputs and Logs
@@ -188,4 +191,4 @@ Application logs are written to the current user's application-data directory:
 
 
 ## Notes
-- IMPORTANT: If X-rays are imported, image IDs are continued in the format `XR_000001` from the last image ID read in the `image_registry.csv`.
+- IMPORTANT: If X-rays are imported, image IDs are continued per source prefix (`XR_` uzh, `BP_` bp) from the last image ID of that prefix in `image_registry.csv`; ids in `tray_renames.csv` are never reused.
